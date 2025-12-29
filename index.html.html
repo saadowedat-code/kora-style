@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kora Style | كورة ستايل</title>
+  <style>
+    body { font-family: Tahoma, Arial, sans-serif; background: #f5f5f5; margin: 0; padding: 0; direction: rtl; }
+    header { background: #0b3d91; color: #fff; padding: 12px; display: flex; justify-content: space-between; align-items: center; }
+    .lang-btn { background: #fff; color: #0b3d91; border: none; padding: 6px 12px; cursor: pointer; font-weight: bold; border-radius: 4px; }
+    .container { max-width: 900px; margin: auto; padding: 10px; }
+    .league { background: #eaeaea; padding: 8px; font-weight: bold; margin-top: 15px; border-right: 5px solid #0b3d91; }
+    .match { background: #fff; display: flex; justify-content: space-between; align-items: center; padding: 10px; border-bottom: 1px solid #ddd; }
+    .teams { flex: 2; text-align: center; font-weight: bold; }
+    .status { flex: 1; text-align: center; color: red; font-size: 13px; }
+    .channel { flex: 1; text-align: left; font-size: 13px; color: #333; }
+    footer { text-align: center; padding: 10px; font-size: 12px; color: #777; }
+  </style>
+</head>
+<body>
+<header>
+  <div id="title">كورة ستايل – مباريات اليوم</div>
+  <button class="lang-btn" onclick="toggleLang()">EN</button>
+</header>
+<div class="container" id="matches">جاري تحميل المباريات...</div>
+<footer>© 2026 Kora Style | كورة ستايل</footer>
+<script>
+let isArabic = true;
+function toggleLang() {
+  isArabic = !isArabic;
+  document.body.style.direction = isArabic ? 'rtl' : 'ltr';
+  document.querySelector('.lang-btn').innerText = isArabic ? 'EN' : 'AR';
+  document.getElementById('title').innerText = isArabic ? 'كورة ستايل – مباريات اليوم' : 'Kora Style – Today Matches';
+}
+const API_KEY = "8PJA6RVTXNHVwdRBQMgMDNETMXItqEs3epxEc62X7tu5z0mOCW90V1LkXqaQ";
+const today = new Date().toISOString().split('T')[0];
+const API_URL = `https://api.sportmonks.com/v3/football/fixtures/date/${today}?include=league,participants&api_token=${API_KEY}`;
+const container = document.getElementById('matches');
+container.innerHTML = '';
+async function loadMatches() {
+  try {
+    const response = await fetch(API_URL);
+    const result = await response.json();
+    if (!result.data || result.data.length === 0) { container.innerHTML = 'لا توجد مباريات اليوم'; return; }
+    const leagues = {};
+    result.data.forEach(match => {
+      const leagueName = match.league.name;
+      if (!leagues[leagueName]) leagues[leagueName] = [];
+      leagues[leagueName].push(match);
+    });
+    Object.keys(leagues).forEach(league => {
+      const leagueDiv = document.createElement('div');
+      leagueDiv.className = 'league';
+      leagueDiv.innerText = league;
+      container.appendChild(leagueDiv);
+      leagues[league].forEach(match => {
+        const home = match.participants.find(p => p.meta.location === 'home')?.name || '';
+        const away = match.participants.find(p => p.meta.location === 'away')?.name || '';
+        const status = match.state?.short_name || match.status;
+        const matchDiv = document.createElement('div');
+        matchDiv.className = 'match';
+        matchDiv.innerHTML = `<div class="teams">${home} vs ${away}</div><div class="status">${status}</div><div class="channel">Local Sports</div>`;
+        container.appendChild(matchDiv);
+      });
+    });
+  } catch (error) { container.innerHTML = 'Error loading matches'; console.error(error); }
+}
+loadMatches();
+setInterval(loadMatches, 60000);
+</script>
+</body>
+</html>
